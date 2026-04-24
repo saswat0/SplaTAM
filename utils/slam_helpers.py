@@ -18,6 +18,18 @@ def weighted_l2_loss_v2(x, y, w):
     return torch.sqrt(((x - y) ** 2).sum(-1) * w + 1e-20).mean()
 
 
+def laplacian_depth_loss(rendered_depth, gt_depth):
+    # Penalize spatial discontinuities in the depth residual. Only applied where GT depth is valid
+    lap_kernel = torch.tensor(
+        [[0, 1, 0], [1, -4, 1], [0, 1, 0]],
+        dtype=rendered_depth.dtype, device=rendered_depth.device
+    ).view(1, 1, 3, 3)
+    residual = rendered_depth - gt_depth            # [1, H, W]
+    lap = F.conv2d(residual.unsqueeze(0), lap_kernel, padding=1).squeeze(0)
+    valid = (gt_depth > 0)
+    return (lap ** 2)[valid].mean()
+
+
 def quat_mult(q1, q2):
     w1, x1, y1, z1 = q1.T
     w2, x2, y2, z2 = q2.T

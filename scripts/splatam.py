@@ -23,7 +23,7 @@ import wandb
 
 from datasets.gradslam_datasets import (load_dataset_config, ICLDataset, ReplicaDataset, ReplicaV2Dataset, AzureKinectDataset,
                                         ScannetDataset, Ai2thorDataset, Record3DDataset, RealsenseDataset, TUMDataset,
-                                        ScannetPPDataset, NeRFCaptureDataset)
+                                        ScannetPPDataset, NeRFCaptureDataset, KITTIDataset)
 from utils.common_utils import seed_everything, save_params_ckpt, save_params
 from utils.eval_helpers import report_loss, report_progress, eval
 from utils.keyframe_selection import keyframe_selection_overlap
@@ -60,6 +60,8 @@ def get_dataset(config_dict, basedir, sequence, **kwargs):
         return ScannetPPDataset(basedir, sequence, **kwargs)
     elif config_dict["dataset_name"].lower() in ["nerfcapture"]:
         return NeRFCaptureDataset(basedir, sequence, **kwargs)
+    elif config_dict["dataset_name"].lower() in ["kitti"]:
+        return KITTIDataset(config_dict, basedir, sequence, **kwargs)
     else:
         raise ValueError(f"Unknown dataset name {config_dict['dataset_name']}")
 
@@ -288,6 +290,9 @@ def get_loss(params, curr_data, variables, iter_time_idx, loss_weights, use_sil_
         losses['im'] = torch.abs(curr_data['im'] - im).sum()
     else:
         losses['im'] = 0.8 * l1_loss_v1(im, curr_data['im']) + 0.2 * (1.0 - calc_ssim(im, curr_data['im']))
+        if loss_weights.get('depth_smooth', 0.0) > 0:
+            from utils.slam_helpers import laplacian_depth_loss
+            losses['depth_smooth'] = laplacian_depth_loss(depth, curr_data['depth'])
 
     # Visualize the Diff Images
     if tracking and visualize_tracking_loss:
@@ -850,6 +855,9 @@ def rgbd_slam(config: dict):
                 if config['use_wandb']:
                     # Report Loss
                     wandb_mapping_step = report_loss(losses, wandb_run, wandb_mapping_step, mapping=True)
+                # Opacity regularization
+                if config['mapping'].get('opacity_reg_weight', 0.0) > 0:
+                    loss = loss + config['mapping']['opacity_reg_weight'] * torch.mean(torch.sigmoid(params['logit_opacities']))
                 # Backprop
                 loss.backward()
                 with torch.no_grad():
