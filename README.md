@@ -1,3 +1,33 @@
+# 16761 Project Submission
+
+## Benchmarking 3D Gaussian Splatting SLAM in Outdoor Scenarios
+Members: Alvaro, Felipe, Pablo, Saswat
+
+## Usage
+### KITTI Dataset
+Download the KITTI Odometry dataset and mention the root path at `configs/kitti/splatam.py`. Then run:
+```bash
+# Run splatam
+python scripts/splatam.py configs/kitti/splatam.py
+# Visualize the results
+python viz_scripts/render.py splatam_monaco.py experiments/Monaco4D/kitti_00_seed0/params.npz
+```
+
+### Custom track Dataset
+This dataset is part of a submission under review. Please contact the authors to receive the dataset for evaluating this project.
+```bash
+# Convert from colmap to replica
+python convert_colmap_splatam.py --input_dir <dataset_path> --output_dir proc
+# Run splatam
+python scripts/splatam.py splatam_monaco.py
+# Visualize the results
+python viz_scripts/render.py splatam_monaco.py experiments/Monaco4D/monaco_day_seed0_reg/params.npz
+```
+
+**Note**: Changes are made on top of the original splatam implementation
+<br>
+<br>
+
 <!-- PROJECT LOGO -->
 
 <p align="center">
